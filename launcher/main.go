@@ -65,11 +65,15 @@ func main() {
 		os.Exit(2)
 	}
 	exe, err := os.Executable()
-	recovering := !check && (cold || campaign.IsRecoveryEntry(exe))
+	if err == nil {
+		exe, err = filepath.EvalSymlinks(exe)
+	}
+	home, helper := kitLocation(exe)
+	recovering := !check && (cold || helper)
 	if err == nil && recovering {
-		err = campaign.Recover()
+		err = campaign.Recover(home)
 	} else if err == nil && !check {
-		err = startOnce(filepath.Dir(exe), func(home string) error {
+		err = startOnce(home, func(home string) error {
 			plan, err := preflight(home, runtime.GOOS)
 			if err != nil {
 				return err
@@ -78,11 +82,7 @@ func main() {
 		})
 	} else if err == nil {
 		var p launchPlan
-		root := filepath.Dir(exe)
-		if campaign.IsRecoveryEntry(exe) {
-			root = filepath.Dir(root)
-		}
-		p, err = preflight(root, runtime.GOOS)
+		p, err = preflight(home, runtime.GOOS)
 		if err == nil {
 			err = checkLaunchers(p.home, runtime.GOOS)
 		}
@@ -112,4 +112,14 @@ func main() {
 		fmt.Println(version())
 		fmt.Println("Game, profile, loader and campaign module verified. No game started.")
 	}
+}
+
+// Both entry points belong to one installation, regardless of the
+// working directory or where a shortcut was created.
+func kitLocation(exe string) (home string, helper bool) {
+	home = filepath.Dir(exe)
+	if campaign.IsRecoveryEntry(exe) {
+		return filepath.Dir(home), true
+	}
+	return home, false
 }

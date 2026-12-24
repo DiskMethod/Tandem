@@ -38,6 +38,16 @@ func TestProtonProfileSelection(t *testing.T) {
 	}
 	makeFile(t, filepath.Join(primary, "marker"), "primary")
 	check(primary)
+	// The game's new prefix has no profile yet. Never lock, repair,
+	// or restore the old profile on the primary drive instead.
+	prefix := filepath.Join(install, "compatdata", "1888160")
+	if err := os.MkdirAll(prefix, 0700); err != nil {
+		t.Fatal(err)
+	}
+	check(installed)
+	if exists(installed) {
+		t.Fatal("profile lookup must not populate an empty prefix")
+	}
 	makeFile(t, installed, "this is a file, not a save directory")
 	if _, err := gameProfiles(paths); !errors.Is(err, errProfile) {
 		t.Fatal("silently switched to another profile after a directory error")

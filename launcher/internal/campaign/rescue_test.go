@@ -6,9 +6,41 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
+
+func TestColdRootUsesOnlyTheSelectedGame(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows profiles are in the user config directory")
+	}
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_DATA_HOME", base)
+	t.Setenv("HOME", base)
+	game := filepath.Join(base, "External library", "steamapps")
+	home := filepath.Join(game, "common", "AC6", "Game", "Tandem")
+	if err := os.MkdirAll(home, 0700); err != nil {
+		t.Fatal(err)
+	}
+	// A second installation is complete. The one being recovered
+	// has no game executable, app manifest, or working Proton tool.
+	primary := filepath.Join(base, "Steam", "steamapps")
+	makeFile(t, filepath.Join(primary, "common", "AC6", "Game", "armoredcore6.exe"), "other")
+	profile := filepath.Join("compatdata", "1888160", "pfx", "drive_c", "users", "steamuser", "AppData", "Roaming", "ArmoredCore6")
+	for _, apps := range []string{primary, game} {
+		makeFile(t, filepath.Join(apps, profile, "marker"), "local")
+	}
+	if got, err := coldRoot(home); err != nil || got != filepath.Join(game, profile) {
+		t.Fatalf("unexpected recovery location %q: %v", got, err)
+	}
+	if _, err := coldRoot(filepath.Dir(home)); err == nil {
+		t.Fatal("incorrect layout fell back to a different installation")
+	}
+}
 
 func TestColdMatching(t *testing.T) {
 	book := testProgress(4)

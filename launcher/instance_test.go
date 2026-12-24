@@ -8,6 +8,20 @@ import (
 	"testing"
 )
 
+func TestKitLocation(t *testing.T) {
+	home := filepath.Join(t.TempDir(), "AC6", "Game", "Tandem")
+	for _, ext := range []string{"", ".exe"} {
+		start := filepath.Join(home, "Start Tandem"+ext)
+		recover := filepath.Join(home, "Tandem Files", "Recover Campaign"+ext)
+		if root, helper := kitLocation(start); helper || root != home {
+			t.Fatal("wrong launcher location", root)
+		}
+		if root, helper := kitLocation(recover); !helper || root != home {
+			t.Fatal("recovery should use the same game as the launcher", root)
+		}
+	}
+}
+
 func TestOneStartAcrossRestarts(t *testing.T) {
 	const child = "TANDEM_TEST_COMPETING_START"
 	if root := os.Getenv(child); root != "" {

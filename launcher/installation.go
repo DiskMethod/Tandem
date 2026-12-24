@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"tandem/launcher/internal/campaign"
+	"tandem/launcher/internal/gamepath"
 	"tandem/launcher/internal/mods"
 	"tandem/launcher/internal/steamlocate"
 )
@@ -95,17 +96,14 @@ func preflight(root, system string) (launchPlan, error) {
 	if err != nil || len(raw) != sha256.Size {
 		return p, errors.New("this launcher was built without a matching campaign module")
 	}
-	p.home, err = filepath.EvalSymlinks(root)
-	if err != nil || !filepath.IsAbs(p.home) {
-		return p, errors.New("cannot locate Tandem")
+	dir, err := gamepath.Directory(root)
+	if err != nil {
+		return p, err
 	}
+	p.home = filepath.Join(dir, "Tandem")
 	p.support = filepath.Join(p.home, "Tandem Files")
 
 	if err := p.checkKit(system); err != nil {
-		return launchPlan{}, err
-	}
-	dir, err := gameDirectory(p.home)
-	if err != nil {
 		return launchPlan{}, err
 	}
 	if err = verifyGame(dir); err != nil {
@@ -172,7 +170,6 @@ func (p *launchPlan) checkKit(system string) error {
 	sub, loader, stamp := "bin", "bin/me3.exe", windowsSHA
 	if !windows {
 		sub, loader, stamp = "bin/win64", "bin/me3", linuxSHA
-		p.args = []string{"--windows-binaries-dir", filepath.Join(p.support, "bin", "win64")}
 	}
 	for _, dir := range []string{p.support, filepath.Join(p.support, "bin"), filepath.Join(p.support, sub)} {
 		st, e := os.Lstat(dir)
@@ -198,35 +195,16 @@ func (p *launchPlan) checkKit(system string) error {
 	p.loader = filepath.Join(p.support, filepath.FromSlash(loader))
 	if !windows {
 		if st, e := os.Lstat(p.loader); e != nil || st.Mode().Perm()&0111 == 0 {
-			return errors.New("the Linux loader is not executable. Extract the SteamOS archive into your home folder")
+			return errors.New("the Linux loader is not executable. Extract the SteamOS archive into AC6's Game folder with execute permissions intact")
 		}
 	}
 	for _, name := range []string{"me3.toml", "config/me3.toml", "bin/me3.toml"} {
 		if _, e := os.Lstat(filepath.Join(p.support, name)); !errors.Is(e, os.ErrNotExist) {
-			return errors.New("unexpected local loader configuration. Extract the campaign kit to a fresh folder")
+			return errors.New("unexpected local loader configuration. Extract a clean copy of Tandem into AC6's Game folder")
 		}
 	}
 
 	return nil
-}
-
-func gameDirectory(home string) (string, error) {
-	games, err := steamlocate.Discover()
-	if err != nil || len(games) == 0 {
-		return "", errors.New("AC6 was not found. Open Steam and check the game installation")
-	}
-	if len(games) != 1 {
-		return "", errors.New("more than one AC6 installation was found. Cannot verify which copy will start")
-	}
-	dir, err := filepath.EvalSymlinks(games[0])
-	if err != nil || !filepath.IsAbs(dir) {
-		return "", errors.New("Steam's AC6 game folder is unavailable")
-	}
-	if rel, e := filepath.Rel(filepath.Dir(dir), home); e == nil && filepath.IsLocal(rel) {
-		return "", errors.New("install Tandem outside the game folder")
-	}
-
-	return dir, nil
 }
 
 func verifyGame(dir string) error {
@@ -235,7 +213,7 @@ func verifyGame(dir string) error {
 		{"Data0.bhd", archive0SHA}, {"Data2.bhd", archive2SHA},
 	}
 	if err := checkFiles(dir, files); err != nil {
-		return fmt.Errorf("AC6 check: %w. This build requires App Ver. 90 and Regulation Ver. 1.09.1", err)
+		return fmt.Errorf("AC6 check: %w. Check that Tandem is in AC6's Game folder (App Ver. 90, Regulation Ver. 1.09.1)", err)
 	}
 	return checkMapArchive(dir)
 }
@@ -250,6 +228,15 @@ func (p *launchPlan) selectGameplay(play campaign.Gameplay) error {
 		return err
 	}
 	profile := [mods.Count]string{"tandem.me3", "tandem-armoury.me3", "tandem-inferno.me3"}
-	p.args = append(p.args, "launch", "--profile", filepath.Join(p.support, profile[play.Active]), "--online=false", "--savefile", play.Title())
+	bin := filepath.Join(p.support, "bin")
+	if p.proton != nil {
+		bin = filepath.Join(bin, "win64")
+	}
+	p.args = []string{
+		"--windows-binaries-dir", bin,
+		"launch", "--game", "armoredcore6", "--exe", p.gameExe,
+		"--profile", filepath.Join(p.support, profile[play.Active]),
+		"--online=false", "--savefile", play.Title(),
+	}
 	return nil
 }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Tandem VERSION 0.30.3 LANGUAGES C)
+project(Tandem VERSION 0.31.0 LANGUAGES C)
 
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
     message(FATAL_ERROR "Use an out-of-tree build: cmake --preset dev")

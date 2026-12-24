@@ -5,8 +5,13 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"tandem/launcher/internal/campaign"
+	"tandem/launcher/internal/mods"
+	"tandem/launcher/internal/steamlocate"
 )
 
 func makeFile(t *testing.T, name, contents string) {
@@ -39,11 +44,52 @@ func TestExactFile(t *testing.T) {
 func TestIncompleteKit(t *testing.T) {
 	old := moduleSHA
 	defer func() { moduleSHA = old }()
-	for _, s := range []string{"", "D", "dd", strings.Repeat("0", 64)} {
+	home := filepath.Join(t.TempDir(), "Game", "Tandem")
+	if err := os.MkdirAll(home, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{"", "D", "dd"} {
 		moduleSHA = s
-		if _, err := preflight(t.TempDir(), "windows"); err == nil {
+		if _, err := preflight(home, "windows"); err == nil {
 			t.Fatal("accepted unsupported kit")
 		}
+	}
+	moduleSHA = strings.Repeat("0", 64)
+	if _, err := preflight(home, "windows"); err == nil || !strings.Contains(err.Error(), "Tandem Files") {
+		t.Fatal("missing kit not reported at the correct location", err)
+	}
+	if _, err := preflight(t.TempDir(), "windows"); err == nil || !strings.Contains(err.Error(), "Game/Tandem") {
+		t.Fatal("wrong placement should be reported before kit contents", err)
+	}
+}
+
+func TestSelectGameplayPinsGameAcrossRestarts(t *testing.T) {
+	game := filepath.Join(t.TempDir(), "Steam Library", "ARMORED CORE VI", "Game")
+	support := filepath.Join(game, "Tandem", "Tandem Files")
+	exe := filepath.Join(game, "armoredcore6.exe")
+	for _, system := range []string{"windows", "linux"} {
+		t.Run(system, func(t *testing.T) {
+			p := launchPlan{support: support, gameExe: exe, files: mods.Library{Installed: 1}}
+			bin := filepath.Join(support, "bin")
+			if system == "linux" {
+				p.proton = &steamlocate.ProtonPlan{}
+				bin = filepath.Join(bin, "win64")
+			}
+			want := []string{
+				"--windows-binaries-dir", bin,
+				"launch", "--game", "armoredcore6", "--exe", exe,
+				"--profile", filepath.Join(support, "tandem.me3"),
+				"--online=false", "--savefile", campaign.TitleSave,
+			}
+			for range 2 {
+				if err := p.selectGameplay(campaign.Gameplay{Active: mods.Original}); err != nil {
+					t.Fatal(err)
+				}
+				if !slices.Equal(p.args, want) {
+					t.Fatalf("got %q, want %q", p.args, want)
+				}
+			}
+		})
 	}
 }
 

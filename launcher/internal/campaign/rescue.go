@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"tandem/launcher/internal/gamepath"
 	"tandem/launcher/internal/steamlocate"
 )
 
@@ -160,32 +161,30 @@ func runColdRecovery(root string, running func() bool, ui coldUI) error {
 	return err
 }
 
-func coldRoot() (string, error) {
+func coldRoot(home string) (string, error) {
 	if runtime.GOOS == "windows" {
 		return gameProfiles(Paths{})
 	}
-	games, e := steamlocate.Discover()
-	if e != nil || len(games) != 1 {
-		return "", errors.New("cannot identify a single AC6 Steam library for recovery")
-	}
-	dir, e := filepath.EvalSymlinks(games[0])
-	if e != nil || !filepath.IsAbs(dir) {
-		return "", errProfile
+	// Recovery needs the same prefix as a normal launch, but must also
+	// work when AC6 or Proton itself is broken.
+	dir, e := gamepath.Directory(home)
+	if e != nil {
+		return "", e
 	}
 	exe := filepath.Join(dir, "armoredcore6.exe")
-	cfg, e := steamlocate.Proton(exe)
+	steam, e := steamlocate.SteamRoot(exe)
 	if e != nil {
 		return "", errors.New("cannot identify the AC6 Proton profile for recovery")
 	}
-	return gameProfiles(Paths{GameExe: exe, SteamRoot: cfg.Root})
+	return gameProfiles(Paths{GameExe: exe, SteamRoot: steam})
 }
 
 // Recover restores only previously confirmed local points, with the game closed.
-func Recover() error {
+func Recover(home string) error {
 	if gameOpen() {
 		return errRunning
 	}
-	root, e := coldRoot()
+	root, e := coldRoot(home)
 	if e != nil {
 		return e
 	}

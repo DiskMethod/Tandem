@@ -64,16 +64,14 @@ func gameProfiles(p Paths) (string, error) {
 	if !filepath.IsAbs(p.SteamRoot) || !filepath.IsAbs(p.GameExe) {
 		return "", errProfile
 	}
-	// From steamapps/common/<game>/Game/<exe>, find this library's
-	// Proton prefix. Steam can also keep it in the primary library.
+	// Match the loader's prefix choice, not the first profile that
+	// contains a save. A fresh prefix on the game drive takes priority
+	// even when only the primary Steam library has an older campaign.
 	library := filepath.Join(filepath.Dir(p.GameExe), "..", "..", "..")
-	profile := filepath.Join("compatdata", "1888160", "pfx", "drive_c",
-		"users", "steamuser", "AppData", "Roaming", "ArmoredCore6")
-	installed := filepath.Join(library, profile)
-	primary := filepath.Join(p.SteamRoot, "steamapps", profile)
+	installed := filepath.Join(library, "compatdata", "1888160")
+	primary := filepath.Join(p.SteamRoot, "steamapps", "compatdata", "1888160")
+	prefix := installed
 	for _, base := range []string{installed, primary} {
-		// Only absence permits fallback. A broken link or a directory
-		// error must not silently send recovery to a different library.
 		if _, err := os.Lstat(base); errors.Is(err, os.ErrNotExist) {
 			continue
 		} else if err != nil {
@@ -83,10 +81,21 @@ func gameProfiles(p Paths) (string, error) {
 		if err != nil || !folder(real) {
 			return "", errProfile
 		}
-		return real, nil
+		prefix = real
+		break
 	}
-	// No profile yet: AC6 will create it on first launch.
-	return installed, nil
+	profile := filepath.Join(prefix, "pfx", "drive_c", "users", "steamuser",
+		"AppData", "Roaming", "ArmoredCore6")
+	if _, err := os.Lstat(profile); errors.Is(err, os.ErrNotExist) {
+		return profile, nil // AC6 creates this directory on first launch.
+	} else if err != nil {
+		return "", errProfile
+	}
+	real, err := filepath.EvalSymlinks(profile)
+	if err != nil || !folder(real) {
+		return "", errProfile
+	}
+	return real, nil
 }
 
 func folder(path string) bool {
