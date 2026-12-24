@@ -70,8 +70,14 @@ Copy the contents of `out/module/windows` (Windows) or `out/module/linux`
 I’m not accepting contributions at this time, but I encourage you to fork
 Tandem and make it your own under the [MIT License](LICENSE).
 
-Bug reports are welcome. There’s no fixed release schedule, and I can’t
-promise to respond to or fix every issue.
+Bug reports are very welcome. If something goes wrong, press **F9** on either
+computer to mark that moment in the logs. Once you’ve quit AC6, you’ll find
+`flight.ndjson` in the folder for that session under `Game/Tandem/Reports`.
+A brief description of what each of you saw goes a long way, especially if
+you can include the logs from both computers.
+
+There’s no fixed release schedule, and I can’t promise to respond to or fix
+every issue.
 
 ## Disclosure
 
