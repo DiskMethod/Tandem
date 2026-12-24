@@ -1,0 +1,4 @@
+# Search the source, not compiled objects or an optional local toolchain.
+/out/
+/.venv/
+__pycache__/

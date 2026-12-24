@@ -1,0 +1,29 @@
+# Local builds and tools
+/out/
+/build/
+/.venv/
+__pycache__/
+*.pyc
+CMakeUserPresets.json
+.DS_Store
+Thumbs.db
+
+# Player files, game data and packaged releases
+/Mods/
+/Tandem Files/
+Reports/
+AC60000.*
+regulation.bin
+*.bdt
+*.bhd
+*.dcx
+*.sl2
+*.exe
+*.dll
+*.syso
+*.dmp
+*.ndjson
+*.log
+*.zip
+*.rar
+*.tar.gz

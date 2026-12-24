@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {"major": 3, "minor": 22, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "dev",
+      "displayName": "Portable development and offline tests",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/out/${presetName}",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug", "BUILD_TESTING": "ON"}
+    },
+    {
+      "name": "sanitize",
+      "inherits": "dev",
+      "displayName": "Portable tests with ASan and UBSan",
+      "cacheVariables": {"TANDEM_SANITIZE": "ON"}
+    },
+    {
+      "name": "module",
+      "displayName": "Windows x64 development module (Zig)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/out/${presetName}",
+      "toolchainFile": "${sourceDir}/cmake/zig-win64.cmake",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "dev", "configurePreset": "dev", "jobs": 4},
+    {"name": "sanitize", "configurePreset": "sanitize", "jobs": 4},
+    {"name": "module", "configurePreset": "module", "jobs": 4},
+    {
+      "name": "binaries",
+      "displayName": "Tandem DLL, launchers and recovery tools for Windows and SteamOS",
+      "configurePreset": "module",
+      "targets": ["launchers"],
+      "jobs": 4
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "dev",
+      "configurePreset": "dev",
+      "output": {"outputOnFailure": true},
+      "execution": {"noTestsAction": "error", "jobs": 4}
+    },
+    {
+      "name": "sanitize",
+      "inherits": "dev",
+      "configurePreset": "sanitize",
+      "environment": {
+        "ASAN_OPTIONS": "halt_on_error=1",
+        "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+      }
+    }
+  ]
+}

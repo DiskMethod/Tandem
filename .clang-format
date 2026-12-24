@@ -1,0 +1,23 @@
+BasedOnStyle: LLVM
+ColumnLimit: 100
+IndentWidth: 4
+ContinuationIndentWidth: 4
+TabWidth: 4
+UseTab: Never
+PointerAlignment: Right
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+BreakBeforeBinaryOperators: NonAssignment
+AlignAfterOpenBracket: Align
+AlignEscapedNewlines: Left
+IndentCaseLabels: true
+SeparateDefinitionBlocks: Always
+MaxEmptyLinesToKeep: 1
+# Several implementation fragments consume private types defined by earlier includes.
+SortIncludes: Never
+IncludeBlocks: Preserve
+ReflowComments: Always
