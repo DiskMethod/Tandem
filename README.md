@@ -72,7 +72,10 @@ Tandem and make it your own under the [MIT License](LICENSE).
 
 Bug reports are very welcome. If something goes wrong, press **F9** on either
 computer to mark that moment in the logs. Once you’ve quit AC6, you’ll find
-`flight.ndjson` in the folder for that session under `Game/Tandem/Reports`.
+`flight.ndjson` in the dated `Campaign-…` folder under `Game/Tandem/Reports`.
+To find the mark, search that file for `player.mark` if you pressed F9 or
+`partner.mark` if your friend did.
+
 A brief description of what each of you saw goes a long way, especially if
 you can include the logs from both computers.
 
