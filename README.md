@@ -53,6 +53,18 @@ each campaign uses only one at a time.
 
 ![Installing Armoury and Inferno in the Mods folder](media/mods.gif)
 
+## Building from source
+
+On Linux, macOS, or Windows (WSL), install CMake 3.22+, Make, Python 3,
+Zig 0.14.1, and Go 1.25+. From the repository root, run:
+
+```sh
+cmake --preset module && cmake --build --preset binaries
+```
+
+Copy the contents of `out/module/windows` (Windows) or `out/module/linux`
+(SteamOS) into the matching release’s `Tandem` folder.
+
 ## Contributing
 
 I’m not accepting contributions at this time, but I encourage you to fork
